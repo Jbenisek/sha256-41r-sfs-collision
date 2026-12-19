@@ -1,0 +1,9 @@
+{
+ "rounds": 40,
+ "type": "semi-free-start collision of the FIPS 180-4 SHA-256 compression function reduced to 40 rounds (OUR pair; its words 8..15 equal those of the AIMind pair below, see NOTE section 5)",
+ "cv": "e71785c34cabdae9270fca784bd899840b0148c42ec9f35e1d10f57d270df0cd",
+ "m1": "1701cc8f065146be58284b5bc32118603c86b6644c7f2e964678e1ac2849cbd8020f119d6ecc4c2555df1c724ec7edd34c9cd628930e723bb46ae5dc1f5ef330",
+ "m2": "1701cc8f065146be58284b5bc32118607019979b36d064a2f836424c3ea087139a2296eff0af383545d794624c87acc35207cccff28ef7ab1bdd117834e3954a",
+ "digest": "3f6788852f4066202b4b6f948fb3bed09d63e7330bb73700afedbee168b2d4ab",
+ "source": "R:/research/sha256-r40/daybreaker/R40PLUS_HOMERUN_1218/VERIFIED_40R_SFS_COLLISION_1219.json"
+}

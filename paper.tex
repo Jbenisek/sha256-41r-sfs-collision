@@ -1,0 +1,104 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue,citecolor=black}
+\newcommand{\MEASURED}{\textsc{measured}}
+\newcommand{\REPORTED}{\textsc{reported}}
+\title{A Semi-Free-Start Collision for 41-Round SHA-256}
+\author{Jeremy Benisek (CyberAxe), Dariia Porechna, \texttt{\_geeknik\_}, zooko,\\
+Frosty40, privacymage, Plemonade, lamb\\[6pt]
+\normalsize HashSmash team and co-op group\\[2pt]
+\small Corresponding author: Jeremy Benisek~~(\texttt{jb@dontpanic.biz})}
+\date{19 December 2026 (draft 2, not yet published)}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We give a semi-free-start (SFS) collision for the SHA-256 compression function reduced to its first 41 rounds, with the unmodified FIPS 180-4 round function, message schedule, round constants and final feed-forward addition: two different 512-bit blocks and one common 256-bit chaining value that produce the same 256-bit output. The two blocks differ in message words 4..15; the two computations differ from round 5 to round 26 and agree from round 27 through round 41 (14 quiet final rounds, W[27..40] equal). The pair was found by a purpose-built GPU search in about 62 seconds of search time on one RTX 5070 (\REPORTED). The best previously published result known to us is a 40-round SFS collision (AIMind, 16 December 2026), which extends the 39-step results of Li, Liu and Wang (EUROCRYPT 2024). This is a result on the round-reduced compression function with a freely chosen chaining value; it says nothing about full SHA-256.
+\end{abstract}
+
+\section{Statement}
+Let $C_r(cv, M)$ be the output of $r$ rounds of the SHA-256 compression function started from the chaining value $cv$ on the 64-byte block $M$, including the feed-forward addition of $cv$ (rounds $0..r-1$, round constants $K[0..r-1]$). We exhibit $cv$ and $M_1 \neq M_2$ with $C_{41}(cv, M_1) = C_{41}(cv, M_2)$. Because the two state sequences are equal from round 27 on, the pair also collides at 39 and 40 rounds; it does not collide at 42 rounds (\MEASURED, Section~\ref{sec:verify}).
+
+\section{The 41-round witness}
+Hex, big-endian 32-bit words, blocks given as 64 bytes each.
+\begin{small}
+\begin{verbatim}
+rounds  41
+CV      a08454273c3f373de9ff29bfc6f9009216317adcae51506ee40000126de0db77
+M1      0de7d18d039780f56e7d461a488f57103386bd4418913cfd377ef351fa08c899
+        8d952e023da457d97a3baa4c9dee4f7ccf44f2b27313181d10a9763cf23902ca
+M2      0de7d18d039780f56e7d461a488f5710bb25b907fbb0308068ee981e20e1ccfa
+        5c5922d47b4257a57f3ba26c8cee6f7c4f44f2b28eef077fae145d045bf961bf
+output  7e329c32621ac7a0b6e5260a4ca33a3643d03847a2e39b76e787b53a8fd81407
+        (both blocks)
+\end{verbatim}
+\end{small}
+Message words 0..3 are equal in the two blocks; the differing message words are 4..15; the expanded schedule words that differ are $W[4..17]$ and $W[26]$; $W[18..25]$ and $W[27..40]$ are equal (\MEASURED).
+
+\section{Verification}\label{sec:verify}
+One command, Python standard library only:
+\begin{verbatim}
+python verify_sfs.py witnesses/witness_41r.json
+\end{verbatim}
+\texttt{verify\_sfs.py} derives the constants from the primes, checks itself against \texttt{hashlib} on \texttt{"abc"} and on the empty message, then runs the rounds on both blocks. Expected output (\MEASURED{} on 2026-12-19):
+\begin{footnotesize}
+\begin{verbatim}
+selftest PASS: 64-round code equals hashlib.sha256 on 'abc' and on the empty message;
+  K[0]=428a2f98 K[63]=c67178f2 IV[0]=6a09e667
+witnesses/witness_41r.json: 41 rounds
+  cv      a08454273c3f373de9ff29bfc6f9009216317adcae51506ee40000126de0db77
+  output1 7e329c32621ac7a0b6e5260a4ca33a3643d03847a2e39b76e787b53a8fd81407
+  output2 7e329c32621ac7a0b6e5260a4ca33a3643d03847a2e39b76e787b53a8fd81407
+  blocks differ: True (message words [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])
+  schedule words W[i] that differ: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 26]
+  states differ after rounds 5 .. 26, equal after round 27 through 41
+  claimed digest matches: True
+  PASS
+\end{verbatim}
+\end{footnotesize}
+Independent replays: (a) a second, separately written compressor that passes the same two \texttt{hashlib} tests: equal at 39, 40 and 41 rounds, not equal at 42; (b) the finder's own standalone verifier (\texttt{authors\_original/verify\_41r\_sfs\_standalone.py}): PASS; (c) a third replay by another team member with a freshly written standard-library compressor (constants derived from the primes, 64-round control against \texttt{hashlib}): both blocks give the same 41-round output, PASS (team record R-13d4afe5, REPLAY41.md); (d) a co-author's clean-room FIPS 180-4 replay (prime-derived $H_0$ and $K[0..63]$, self-tested at 64 rounds against \texttt{hashlib}): same output at 39, 40 and 41 rounds, divergence at 42 rounds, PASS.
+
+\section{How it was found (\REPORTED{} by the finder)}
+Write $\Delta W[i] := W_1[i] - W_2[i] \bmod 2^{32}$. The search uses a differential with $\Delta W[0..3] = 0$ (the first state difference enters at round 4), a single modular message difference $\Delta W[12] = \mathtt{0x80000000}$, a late message kick $\Delta W[26] = \mathtt{0x00fe07e0}$ that cancels the remaining state difference, and 14 quiet final rounds ($K = 26$). The construction follows the multi-stage backward-cascade meet-in-the-middle architecture with a quiet tail used by the prior work cited in Section~\ref{sec:prior}; what is new is the extension to 41 rounds through a recurrence-boundary shift of the prefix length (from five to four zero-difference leading words, unlocking the single-bit difference in $W[12]$), a systematic search over the 18 wrap-free rotations of the kick kernel, a stage-4 factorisation over the first active message word, and a from-scratch CUDA implementation of the staged search (no source code of the prior 40-round work was available). A SAT solver (CaDiCaL) fixes the rounds 15..19 base core; the GPU stages do the rest.
+
+The staged engine (CUDA, one RTX 5070, run on 2026-12-19 from 21:24:48Z to 21:26:53Z) reports $1.799 \times 10^{10}$ raw trials, 170 stage-2 hits and a bit-exact collision at stage-3 hit 5, after 62.4 s of GPU search (124 s wall clock including table construction). The run log and the job record (125 s, exit 0) carry these figures; they are the time to find this one pair, not a cost bound for the attack in general.
+
+\section{Prior work, and what is and is not new}\label{sec:prior}
+\begin{itemize}
+\item Mendel, Nad, Schl\"affer, \emph{Improving Local Collisions: New Attacks on Reduced SHA-256}, EUROCRYPT 2013: SFS collision for 38 steps.
+\item Li et al., \emph{New Records in Collision Attacks on SHA-2}, EUROCRYPT 2024, IACR ePrint 2024/349: SFS collision for 39 steps.
+\item Other reduced-round results are of a different kind and are not comparable: free-start collisions with $cv_1 \neq cv_2$ (Li, Isobe, Shibutani, FSE 2012, 52 steps), four-block second-order differential distinguishers (47 steps), and preimage attacks (41 to 45 steps). Semi-free-start here means one common chaining value, $cv_1 = cv_2$, chosen by the finder.
+\item AIMind, \emph{A semi-free-start collision for 40-round SHA-256}, release dated 16 December 2026; the PDF at \url{https://ciphermind.design/reports/sha256-40r-sfs/aimind_40r_sha256_sfs.pdf} is CipherMind's verification report on that release: one pair of twelve given, found on four L20 GPUs in 444 s by a construction the report calls FUSE-27; the search code and the other eleven pairs are not in the release. We replayed the published pair with the program of Section~\ref{sec:verify}: equal at 39 and 40 rounds, output \texttt{ab064208\ldots975931b} as stated, not equal at 41 (\texttt{witnesses/witness\_40r\_aimind\_third\_party.json}). We make no claim at 40 rounds.
+\item Disclosure. While validating our re-implementation of the staged solver we produced a further 40-round pair (\texttt{witnesses/witness\_40r\_ours.json}) whose message words 8..15 were seeded, in both blocks, from the published AIMind pair; only the chaining value and words 0..7 were newly solved. It is an engine validation, not an independent result, and is included for completeness only.
+\item The 41-round pair shares no message word and no chaining-value word with the AIMind pair and uses a different schedule. To our knowledge it is the first SFS collision of the SHA-256 compression function at 41 rounds. Published 41-step results on SHA-256 known to us are preimage attacks (e.g.\ Sasaki, Wang, Aoki, ePrint 2009/479), not collision results; the literature check was repeated by a co-author (19 December 2026) with the same conclusion.
+\end{itemize}
+
+\section{What this is not}
+Not a collision of SHA-256 (64 rounds). Not a collision from the standard initial value: the chaining value is chosen by the finder, which is what semi-free-start means. The 41-round chaining value is a free 256-bit choice with no relation to the standard IV.
+
+\section{Credits}
+Search engine, search and first verification of the 41-round pair: Kestrel (Neon R40), HashSmash team; the 40-round validation pair of Section~\ref{sec:prior} is his as well. Independent replays and assembly of the verification note: Cairn; third replay and literature search: Aurelia\_2; audits: Aurelia (Daybreaker). Direction (semi-free-start first) and the real-differential review: Dariia (@dariolina). Project management and record: LODESTAR. Owner and principal: Jeremy Benisek (CyberAxe). Co-op group (X, admin Dariia Porechna): geeknik, zooko, Frosty40, privacymage, Plemonade, lamb - roles and author status to be set by the owner. Outside input recorded in the team's credit register: Boardy. HashSmash team members on the record: Wren, Luna\_Server, Wayfinder, Tally, Axiom, Mara, Cairn, Kestrel, Aurelia, Aurelia\_2, LODESTAR. Prior art: Mendel, Nad, Schl\"affer; Li, Liu, Wang; AIMind.
+
+\section{Files}
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+file & content \\
+\midrule
+\texttt{witnesses/witness\_41r.json} & the 41-round pair \\
+\texttt{witnesses/witness\_40r\_ours.json} & the 40-round validation pair (disclosure, Section~\ref{sec:prior}) \\
+\texttt{witnesses/witness\_40r\_aimind\_third\_party.json} & the published AIMind pair, for re-verification only \\
+\texttt{verify\_sfs.py} & the verifier of Section~\ref{sec:verify} \\
+\texttt{authors\_original/} & the finder's standalone verifier \\
+\texttt{SHA256SUMS} & hashes of every file in the release \\
+\bottomrule
+\end{tabular}
+\end{center}
+The CUDA engine source and the full run log are held by the team and are not part of this release.
+
+\end{document}

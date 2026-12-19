@@ -1,0 +1,8 @@
+{
+ "rounds": 40,
+ "type": "THIRD-PARTY pair, copied from the AIMind report of 16 December 2026 (https://ciphermind.design/reports/sha256-40r-sfs/aimind_40r_sha256_sfs.pdf), page 2; included only so that it can be re-verified with the same program",
+ "cv": "be92d4fdfda38ba66f7de8a6d140a9dab953322e52937fd3215bd349e99ec1fa",
+ "m1": "01d3b3f9a6aca43ff66f7e2778c385dd9ea6e274932481224680a0b950ce7c9e020f119d6ecc4c2555df1c724ec7edd34c9cd628930e723bb46ae5dc1f5ef330",
+ "m2": "01d3b3f9a6aca43ff66f7e2778c385ddd239c3ab8ee934dfe6bf109b672537d99a2296eff0af383545d794624c87acc35207cccff28ef7ab1bdd117834e3954a",
+ "digest": "ab0642087d3a2118c46b84219c859b05e0b0cfa6730fb7c080fa95edf975931b"
+}

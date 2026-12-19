@@ -1,0 +1,10 @@
+{
+ "rounds": 41,
+ "type": "semi-free-start collision of the FIPS 180-4 SHA-256 compression function reduced to 41 rounds",
+ "cv": "a08454273c3f373de9ff29bfc6f9009216317adcae51506ee40000126de0db77",
+ "m1": "0de7d18d039780f56e7d461a488f57103386bd4418913cfd377ef351fa08c8998d952e023da457d97a3baa4c9dee4f7ccf44f2b27313181d10a9763cf23902ca",
+ "m2": "0de7d18d039780f56e7d461a488f5710bb25b907fbb0308068ee981e20e1ccfa5c5922d47b4257a57f3ba26c8cee6f7c4f44f2b28eef077fae145d045bf961bf",
+ "digest": "7e329c32621ac7a0b6e5260a4ca33a3643d03847a2e39b76e787b53a8fd81407",
+ "found": "2026-12-19T21:26:52Z, one RTX 5070, CRAM job J-dbd2bf5c",
+ "source": "R:/research/sha256-r41/WORLD_RECORD_41R_SFS_PACKAGE_1219/VERIFIED_41R_SFS_COLLISION_1219.json"
+}
