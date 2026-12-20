@@ -1,11 +1,13 @@
 # A semi-free-start collision for 41-round SHA-256
 
+Trail (schedule differences): non-zero on 15 expanded words W[4..17], W[26] and W[41] onward; zero on W[0..3], W[18..25] and W[27..40].
+
 Jeremy Benisek (CyberAxe), Dariia Porechna, _geeknik_, zooko, Frosty40, privacymage, Plemonade, lamb.
 Draft 2, 19 December 2026. Paper: `paper.pdf` (source `paper.tex`).
 
 Two different 512-bit blocks and one common 256-bit chaining value that give the same output of the
 SHA-256 compression function reduced to its first 41 rounds (unmodified FIPS 180-4 round function,
-message schedule, constants and feed-forward). The pair also collides at 39 and 40 rounds and does not
+message schedule, constants and feed-forward). The pair collides at every round count from 27 through 41 (equal states after round 27, zero schedule difference on W[27..40]) and does not
 collide at 42. This is a result on the round-reduced compression function with a freely chosen chaining
 value; it says nothing about full SHA-256. Previous published marks: 39 steps (Li et al., EUROCRYPT 2024,
 ePrint 2024/349) and 40 rounds (AIMind, 16 December 2026).
@@ -34,7 +36,7 @@ output  7e329c32621ac7a0b6e5260a4ca33a3643d03847a2e39b76e787b53a8fd81407   (both
 - `paper.pdf`, `paper.tex`: the note.
 - `verify_sfs.py`: one-command verifier.
 - `witnesses/witness_41r.json`: the 41-round pair.
-- `witnesses/witness_40r_ours.json`: a 40-round validation pair (seeded from the published AIMind pair; disclosed in the paper, not an independent result).
+- `witnesses/witness_40r_ours.json`: a 40-round validation pair (shares the last 32 bytes, message words 8..15, of both blocks verbatim with the published AIMind pair; disclosed in the paper, not an independent result).
 - `witnesses/witness_40r_aimind_third_party.json`: the published AIMind 40-round pair, for re-verification only.
 - `authors_original/verify_41r_sfs_standalone.py`: the finder's own standalone verifier.
 - `SHA256SUMS`: hashes of every file here (`sha256sum -c SHA256SUMS`).
